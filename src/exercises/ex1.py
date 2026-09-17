@@ -13,19 +13,18 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 import config
+from data_validation import prepare_matches
 
 
 def load_and_eda(file_path: str) -> pd.DataFrame:
     """
-    Carrego el CSV amb pandas i elimino HTHG, HTAG i HTR.
+    Carrego totes les temporades, normalitzo alias i valido els partits.
 
-    Utilitzo ``drop`` amb noms de columnes explícits perquè el dataset quedi
-    alineat amb el que demana l’exercici (només anàlisi sobre el resultat final).
+    Retorno les set columnes del resultat final, amb Date de tipus datetime.
+    La selecció de temporades completes es fa explícitament des de main.
+    El CSV original no es modifica i les dades invàlides generen ValueError.
     """
-    data = pd.read_csv(file_path)
-    data = data.drop(columns=["HTHG", "HTAG", "HTR"])
-
-    return data
+    return prepare_matches(pd.read_csv(file_path))
 
 
 def plot_home_away_goals(data: pd.DataFrame) -> None:
@@ -54,8 +53,5 @@ def plot_home_away_goals(data: pd.DataFrame) -> None:
     plt.suptitle("Distribució de gols locals i visitants")
     plt.tight_layout()
 
-    plt.savefig(
-        f"{config.IMG_PATH}/grafica_ex1_"
-        f"{config.nom_alumne}_{config.date_time}.png"
-    )
+    plt.savefig(f"{config.IMG_PATH}/exercise_01_goal_boxplots.png", dpi=150)
     plt.close()

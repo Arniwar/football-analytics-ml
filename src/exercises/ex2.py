@@ -55,8 +55,5 @@ def plot_matches_team_total(matches_team_total: pd.DataFrame) -> None:
     plt.xticks(rotation=90)
     plt.tight_layout()
 
-    plt.savefig(
-        f"{config.IMG_PATH}/grafica_ex2_"
-        f"{config.nom_alumne}_{config.date_time}.png"
-    )
+    plt.savefig(f"{config.IMG_PATH}/exercise_02_matches_by_team.png", dpi=150)
     plt.close()

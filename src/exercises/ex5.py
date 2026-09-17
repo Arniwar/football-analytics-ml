@@ -8,6 +8,7 @@ la columna de punts.
 """
 
 import pandas as pd
+from data_validation import validate_results
 
 
 def add_points(data: pd.DataFrame) -> pd.DataFrame:
@@ -17,6 +18,7 @@ def add_points(data: pd.DataFrame) -> pd.DataFrame:
     Faig ``copy()`` per no mutar el DataFrame original que pugui reutilitzar-se
     des de ``main``.
     """
+    validate_results(data)
     data = data.copy()
 
     data["points_home"] = data["FTR"].map(

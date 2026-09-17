@@ -1,231 +1,118 @@
-"""
-Punt d’entrada de l’EAC6: crido en ordre les funcions dels exercicis 1–7.
+"""Punt d'entrada de l'anàlisi validada de LaLiga 1995-96 a 2024-25."""
 
-He centralitzat el diccionari de capacitats d’estadi aquí per tenir-lo a mà
-quan el passo a ``add_stadium_capacity``; les gràfiques i models ja inclouen
-el meu nom i la data via ``config`` per identificar les sortides.
-"""
+import argparse
+from pathlib import Path
 
+import matplotlib.pyplot as plt
+
+import config
+from analytics import (
+    headline_metrics, season_summary, team_evolution, team_period_summary,
+)
+from data_validation import season_coverage, select_analysis_period
 from exercises.ex1 import load_and_eda, plot_home_away_goals
-from exercises.ex2 import total_matches, plot_matches_team_total
+from exercises.ex2 import plot_matches_team_total, total_matches
 from exercises.ex3 import goal_distribution, plot_goal_ditribution
 from exercises.ex4 import FTR, plot_FTR
 from exercises.ex5 import add_points, fun_total_points, guanyador_historic
-from exercises.ex6 import (
-    add_stadium_capacity,
-    fun_resum_1996_2025,
-    fun_total_goals,
-    fun_total_goals_by_team,
+from exercises.ex6 import fun_total_goals
+from exercises.ex7 import (
+    assign_clusters, cluster_profiles, evaluate_cluster_counts, model_clusters,
+    plot_clusters,
 )
-from exercises.ex7 import assignacio_clusters, model_clusters, plot_clusters
-
-import config
-
-
-stadium_capacity = {
-    "Alaves": 19840,
-    "Albacete": 17524,
-    "Almeria": 18331,
-    "Ath Bilbao": 53331,
-    "Ath Madrid": 68456,
-    "Barcelona": 99354,
-    "Betis": 60270,
-    "Cadiz": 21094,
-    "Celta": 29000,
-    "Compostela": 16666,
-    "Cordoba": 20989,
-    "Eibar": 8164,
-    "Elche": 36017,
-    "Espanol": 40500,
-    "Extremadura": 11580,
-    "Getafe": 17393,
-    "Gimnastic": 14600,
-    "Girona": 11810,
-    "Granada": 19336,
-    "Hercules": 29500,
-    "Huesca": 9100,
-    "La Coruna": 32490,
-    "Las Palmas": 32400,
-    "Leganes": 12454,
-    "Levante": 26354,
-    "Logrones": 16000,
-    "Malaga": 30044,
-    "Mallorca": 23142,
-    "Merida": 14600,
-    "Murcia": 31179,
-    "Numancia": 8261,
-    "Osasuna": 23576,
-    "Oviedo": 30500,
-    "Real Madrid": 81044,
-    "Recreativo": 21670,
-    "Salamanca": 17341,
-    "Santander": 22222,
-    "Sevilla": 43883,
-    "Sociedad": 39500,
-    "Sp Gijon": 29029,
-    "Tenerife": 22824,
-    "Valencia": 48600,
-    "Valladolid": 27618,
-    "Vallecano": 14505,
-    "Villareal": 22500,
-    "Villarreal": 22500,
-    "Xerez": 20523,
-    "Zaragoza": 20000,
-}
+from visualizations import (
+    plot_attack_defence, plot_home_advantage, plot_season_trends,
+    plot_team_evolution,
+)
 
 
-def main() -> None:
-    """Orquestro tots els passos: EDA, agregacions, punts, resum, clustering i inferència."""
+def _save_figure(figure, name: str) -> None:
+    """Deso una figura amb un nom estable i allibero memòria."""
+    Path(config.IMG_PATH).mkdir(parents=True, exist_ok=True)
+    figure.savefig(Path(config.IMG_PATH) / name, dpi=150, bbox_inches="tight")
+    plt.close(figure)
 
-    print("EXERCICI 1")
-    data = load_and_eda(config.DATA_PATH)
 
-    print("Primers valors del dataset:")
-    print(data.head())
+def _print_core_analysis(data) -> None:
+    """Executo els exercicis descriptius originals amb terminologia precisa."""
+    print("\nANÀLISI DESCRIPTIVA")
+    matches = total_matches(data)
+    print("\nEquips amb més partits:")
+    print(matches.head(10).to_string(index=False))
+    plot_matches_team_total(matches)
+    home_goals, away_goals = goal_distribution(data)
+    plot_goal_ditribution(home_goals, away_goals)
+    results = FTR(data)
+    print("\nResultats dels partits:")
+    print(results.to_string(index=False))
+    plot_FTR(results)
+    points, points_table = fun_total_points(add_points(data))
+    leader = guanyador_historic(points_table)
+    print(f"\nLíder per punts acumulats: {leader['team']} ({leader['points']} punts)")
+    goals = fun_total_goals(data)
+    print(f"Gols locals: {goals[0]}; visitants: {goals[1]}; totals: {goals[2]}")
+    assert int(points.sum()) == 3 * len(data) - int(data["FTR"].eq("D").sum())
 
-    print("\nÚltims valors del dataset:")
-    print(data.tail())
 
-    print("\nInformació general del dataset:")
-    data.info()
-
-    print("\nResum estadístic:")
-    print(data.describe())
-
-    plot_home_away_goals(data)
-
-    print("\nEXERCICI 2")
-    matches_team_total = total_matches(data)
-    print(matches_team_total.head(10))
-
-    max_matches = matches_team_total["total_matches"].max()
-    # Els que tenen el màxim de partits els interpreto com els que han estat sempre a primera.
-    always_first_division = matches_team_total[
-        matches_team_total["total_matches"] == max_matches
+def _run_extended_analysis(data) -> tuple:
+    """Genero els nous apartats i retorno resum d'equips i clustering."""
+    teams = team_period_summary(data)
+    seasons = season_summary(data)
+    print("\nANÀLISI AMPLIADA")
+    columns = [
+        "team", "matches", "seasons", "points_per_match", "goals_for_per_match",
+        "goals_against_per_match", "home_advantage_ppg", "ppg_std",
     ]
-    print("\nEquips que sempre han estat a primera divisió:")
-    print(always_first_division)
-
-    plot_matches_team_total(matches_team_total)
-
-    print("\nEXERCICI 3")
-    distr_gols_locals, distr_gols_visitants = goal_distribution(data)
-    print("\nDistribució de gols locals:")
-    print(distr_gols_locals)
-    print("\nDistribució de gols visitants:")
-    print(distr_gols_visitants)
-
-    plot_goal_ditribution(distr_gols_locals, distr_gols_visitants)
-
-    print("\nEXERCICI 4")
-    ftr = FTR(data)
-    print(ftr)
-    plot_FTR(ftr)
-
-    print("\nEXERCICI 5")
-    data = add_points(data)
-    print(data.head(10))
-
-    total_points_by_team, df_total_points_by_team = fun_total_points(data)
-    print(df_total_points_by_team.head(10))
-
-    winner = guanyador_historic(df_total_points_by_team)
-    print("\nGuanyador històric:")
-    print(winner)
-
-    print("\nEXERCICI 6")
-    home_goals, away_goals, total_goals = fun_total_goals(data)
-    print(f"Gols locals: {home_goals}")
-    print(f"Gols visitants: {away_goals}")
-    print(f"Gols totals: {total_goals}")
-
-    home_goals_by_team, away_goals_by_team, total_goals_by_team = (
-        fun_total_goals_by_team(data)
+    print(teams[columns].head(10).round(3).to_string(index=False))
+    _save_figure(plot_season_trends(seasons), "analysis_season_trends.png")
+    _save_figure(plot_home_advantage(teams), "analysis_home_advantage.png")
+    _save_figure(plot_attack_defence(teams), "analysis_attack_defence.png")
+    evolution = team_evolution(data)
+    leaders = teams.head(5)["team"].tolist()
+    _save_figure(
+        plot_team_evolution(evolution, leaders), "analysis_team_evolution.png"
     )
-    print(total_goals_by_team.head(10))
-
-    resum_1996_2025 = fun_resum_1996_2025(
-        total_points_by_team,
-        home_goals_by_team,
-        away_goals_by_team,
-        total_goals_by_team,
+    evaluation = evaluate_cluster_counts(teams)
+    print("\nAvaluació de KMeans:")
+    print(evaluation.round(3).to_string(index=False))
+    period = f"{data['Season'].min()} a {data['Season'].max()}"
+    models = {clusters: model_clusters(teams, clusters, period=period) for clusters in (3, 4)}
+    clustered = assign_clusters(teams, models[4])
+    print("\nPerfils del model de 4 clústers:")
+    print(cluster_profiles(clustered).round(3).to_string(index=False))
+    _save_figure(
+        plot_clusters(clustered, "goals_for_per_match", "points_per_match"),
+        "analysis_clusters_attack.png",
     )
-    print(resum_1996_2025.head())
-
-    resum_1996_2025 = add_stadium_capacity(
-        resum_1996_2025,
-        stadium_capacity,
+    _save_figure(
+        plot_clusters(clustered, "goals_against_per_match", "points_per_match"),
+        "analysis_clusters_defence.png",
     )
-    print(resum_1996_2025.head())
+    return teams, evaluation
 
-    print("\nEXERCICI 7.1 - Model de 3 clústers")
-    # Només filo files amb totes les features numèriques; sense això KMeans rebria NaN.
-    resum_model = resum_1996_2025.dropna(
-        subset=[
-            "points",
-            "home_goals",
-            "away_goals",
-            "total_goals",
-            "stadium_capacity",
-        ]
-    ).copy()
 
-    model_3 = model_clusters(resum_model, 3)
-    kmeans_3 = model_3["kmeans"]
-
-    print("Labels del model de 3 clústers:")
-    print(kmeans_3.labels_)
-
-    resum_model_3 = assignacio_clusters(resum_model, kmeans_3)
-    print(resum_model_3.head())
-
-    plot_clusters(resum_model_3, "total_goals", "points")
-    plot_clusters(resum_model_3, "stadium_capacity", "points")
-
-    print("\nEXERCICI 7.2 - Model de 4 clústers")
-    model_4 = model_clusters(resum_model, 4)
-    kmeans_4 = model_4["kmeans"]
-
-    print("Labels del model de 4 clústers:")
-    print(kmeans_4.labels_)
-
-    resum_model_4 = assignacio_clusters(resum_model, kmeans_4)
-    print(resum_model_4.head())
-
-    plot_clusters(resum_model_4, "total_goals", "points")
-    plot_clusters(resum_model_4, "stadium_capacity", "points")
-
-    # Identifico el clúster amb mitjana de punts més alta i llisto els equips que hi pertanyen.
-    cluster_points_mean = (
-        resum_model_4.groupby("cluster")["points"]
-        .mean()
-        .sort_values(ascending=False)
+def main(include_incomplete: bool = False) -> None:
+    """Valido, analitzo i genero els artefactes del projecte."""
+    all_matches = load_and_eda(config.DATA_PATH)
+    coverage = season_coverage(all_matches)
+    print("COBERTURA DEL DATASET")
+    print(coverage.to_string(index=False))
+    data = select_analysis_period(all_matches, include_incomplete=include_incomplete)
+    metrics = headline_metrics(data)
+    excluded = len(all_matches) - len(data)
+    print(
+        f"\nPeríode: {metrics['period']}; {metrics['matches']} partits; "
+        f"{metrics['seasons']} temporades; {excluded} partits exclosos."
     )
-    best_cluster = cluster_points_mean.index[0]
-
-    best_teams = resum_model_4[
-        resum_model_4["cluster"] == best_cluster
-    ].sort_values(by="points", ascending=False)
-
-    print("\nClúster dels millors equips:")
-    print(best_cluster)
-
-    print("\nNombre d'equips en el clúster dels millors:")
-    print(len(best_teams))
-
-    print("\nEquips del clúster dels millors:")
-    print(best_teams[["team", "points", "cluster"]])
-
-    print("\nEXERCICI 7.3 - Inferència equip Europa")
-    # Vector en el mateix ordre que selected_columns a ex7: punts, gols local, visitant, total, aforament.
-    new_team_cluster = model_4["kmeans"].predict(
-        model_4["scaler"].transform(
-            [[1150, 650, 440, 1090, 28000]]
-        )
-    )
-
-    print(f"L'equip Europa pertany al clúster {new_team_cluster[0]}.")
+    plot_home_away_goals(data)
+    _print_core_analysis(data)
+    _run_extended_analysis(data)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Anàlisi històrica de LaLiga")
+    parser.add_argument(
+        "--include-incomplete", action="store_true",
+        help="Inclou també les temporades incompletes del CSV.",
+    )
+    main(include_incomplete=parser.parse_args().include_incomplete)

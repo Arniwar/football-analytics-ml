@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 import config
+from data_validation import validate_results
 
 
 def FTR(data: pd.DataFrame) -> pd.DataFrame:
@@ -21,7 +22,8 @@ def FTR(data: pd.DataFrame) -> pd.DataFrame:
     Així mantinc l’ordre lògic del problema i les etiquetes del gràfic coincideixen
     amb el significat de cada codi.
     """
-    ftr = data["FTR"].value_counts().reindex(["H", "A", "D"]).reset_index()
+    validate_results(data)
+    ftr = data["FTR"].value_counts().reindex(["H", "A", "D"], fill_value=0).reset_index()
     ftr.columns = ["resultat", "num_partits"]
 
     return ftr
@@ -47,8 +49,5 @@ def plot_FTR(ftr: pd.DataFrame) -> None:
     )
     plt.tight_layout()
 
-    plt.savefig(
-        f"{config.IMG_PATH}/grafica_ex4_"
-        f"{config.nom_alumne}_{config.date_time}.png"
-    )
+    plt.savefig(f"{config.IMG_PATH}/exercise_04_match_results.png", dpi=150)
     plt.close()

@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pylint.d/
+.venv/
+.streamlit/secrets.toml
+src/img/grafica_*_[0-9]*.png
+*_debug.png

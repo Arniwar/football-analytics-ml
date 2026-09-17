@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module data_validation</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title">data_validation</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:c%3A%5Cusers%5Carnau%5Conedrive%5Cescriptori%5Cia_bigdata%5Cia%5Cm3%5Ciab_m03_eac6_guerra_arnau%5Csrc%5Cdata_validation.py">c:\users\arnau\onedrive\escriptori\ia_bigdata\ia\m3\iab_m03_eac6_guerra_arnau\src\data_validation.py</a></td></tr></table>
+    <p><span class="code">Validació&nbsp;de&nbsp;partits&nbsp;de&nbsp;LaLiga&nbsp;i&nbsp;cobertura&nbsp;de&nbsp;temporades&nbsp;des&nbsp;de&nbsp;1995-96.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="pandas.html">pandas</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-prepare_matches"><strong>prepare_matches</strong></a>(data: pandas.core.frame.DataFrame) -&gt; pandas.core.frame.DataFrame</dt><dd><span class="code">Normalitzo&nbsp;una&nbsp;còpia&nbsp;i&nbsp;valido&nbsp;el&nbsp;resultat&nbsp;final,&nbsp;sense&nbsp;imputar&nbsp;dades.</span></dd></dl>
+ <dl><dt><a name="-season_coverage"><strong>season_coverage</strong></a>(data: pandas.core.frame.DataFrame) -&gt; pandas.core.frame.DataFrame</dt><dd><span class="code">Comprovo&nbsp;el&nbsp;calendari&nbsp;de&nbsp;doble&nbsp;volta&nbsp;sobre&nbsp;partits&nbsp;ja&nbsp;validats.</span></dd></dl>
+ <dl><dt><a name="-select_analysis_period"><strong>select_analysis_period</strong></a>(data: pandas.core.frame.DataFrame, include_incomplete: bool = False) -&gt; pandas.core.frame.DataFrame</dt><dd><span class="code">Selecciono&nbsp;temporades&nbsp;completes&nbsp;per&nbsp;defecte;&nbsp;retorno&nbsp;una&nbsp;còpia.</span></dd></dl>
+ <dl><dt><a name="-validate_results"><strong>validate_results</strong></a>(data: pandas.core.frame.DataFrame) -&gt; None</dt><dd><span class="code">Rebutjo&nbsp;resultats&nbsp;absents&nbsp;o&nbsp;diferents&nbsp;de&nbsp;H,&nbsp;A&nbsp;i&nbsp;D.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>MATCH_COLUMNS</strong> = ['Season', 'Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG', 'FTR']<br>
+<strong>TEAM_ALIASES</strong> = {'Villareal': 'Villarreal'}</td></tr></table>
+</body></html>

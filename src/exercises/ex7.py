@@ -1,12 +1,4 @@
-"""
-Exercici 7: clustering amb KMeans sobre el resum per equip.
-
-Escullo les cinc variables numèriques del resum, les escalo amb
-``StandardScaler`` perquè cap domini per escala, i entreno KMeans amb
-``random_state`` fix per poder reproduir resultats. Deso el model en pickle sota
-``model/``. Per visualitzar, pinto cada clúster d’un color i etiqueto cada punt
-amb el nom de l’equip.
-"""
+"""Clustering de rendiment amb variables per partit i validació interna."""
 
 from pathlib import Path
 import pickle
@@ -14,136 +6,134 @@ import pickle
 import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
 import config
 
+CLUSTER_FEATURES = [
+    "points_per_match", "goals_for_per_match", "goals_against_per_match",
+    "home_points_per_match", "away_points_per_match",
+]
+FEATURE_LABELS = {
+    "points_per_match": "Punts per partit",
+    "goals_for_per_match": "Gols marcats per partit",
+    "goals_against_per_match": "Gols encaixats per partit",
+}
 
-def model_clusters(df: pd.DataFrame, num_clusters: int) -> dict:
-    """
-    Entreno KMeans sobre les columnes estandarditzades i deso scaler + model.
 
-    Utilitzo ``n_init=10`` (valor explícit recomanat en versions recents de
-    scikit-learn) per evitar avisos de paràmetre per defecte.
-    """
-    Path(config.MODEL_PATH).mkdir(parents=True, exist_ok=True)
+def evaluate_cluster_counts(
+    data: pd.DataFrame, candidates: range = range(2, 7),
+    features: list[str] | None = None,
+) -> pd.DataFrame:
+    """Comparo k amb silhouette i inèrcia sobre les mateixes dades escalades."""
+    selected = features or CLUSTER_FEATURES
+    values = data[selected].dropna()
+    if len(values) < max(candidates) + 1:
+        raise ValueError("No hi ha prou equips per avaluar tots els clústers.")
+    scaled = StandardScaler().fit_transform(values)
+    records = []
+    for clusters in candidates:
+        model = KMeans(n_clusters=clusters, random_state=42, n_init=20).fit(scaled)
+        records.append({
+            "clusters": clusters,
+            "silhouette": silhouette_score(scaled, model.labels_),
+            "inertia": model.inertia_,
+            "smallest_cluster": pd.Series(model.labels_).value_counts().min(),
+        })
+    return pd.DataFrame(records)
 
-    selected_columns = [
-        "points",
-        "home_goals",
-        "away_goals",
-        "total_goals",
-        "stadium_capacity",
-    ]
 
-    x_values = df[selected_columns].copy()
-
+def model_clusters(
+    data: pd.DataFrame, num_clusters: int, features: list[str] | None = None,
+    save: bool = True, period: str | None = None,
+) -> dict:
+    """Entreno KMeans amb taxes comparables i, opcionalment, deso el paquet."""
+    selected = features or CLUSTER_FEATURES
+    missing = sorted(set(selected) - set(data.columns))
+    if missing:
+        raise ValueError(f"Falten variables per al clustering: {missing}")
+    if data[selected].isna().any().any():
+        raise ValueError("El clustering no accepta valors nuls.")
+    if not 2 <= num_clusters < len(data):
+        raise ValueError("El nombre de clústers ha d'estar entre 2 i equips - 1.")
     scaler = StandardScaler()
-    x_scaled = scaler.fit_transform(x_values)
-
-    kmeans = KMeans(
-        n_clusters=num_clusters,
-        random_state=42,
-        n_init=10,
-    )
-    kmeans.fit(x_scaled)
-
+    scaled = scaler.fit_transform(data[selected])
+    kmeans = KMeans(n_clusters=num_clusters, random_state=42, n_init=20).fit(scaled)
     model_data = {
-        "scaler": scaler,
-        "num_clusters": num_clusters,
-        "kmeans": kmeans,
+        "scaler": scaler, "kmeans": kmeans, "num_clusters": num_clusters,
+        "features": selected, "period": period, "sklearn_model": "KMeans",
     }
-
-    with open(f"{config.MODEL_PATH}/model_{num_clusters}.pkl", "wb") as file:
-        pickle.dump(model_data, file)
-
+    if save:
+        Path(config.MODEL_PATH).mkdir(parents=True, exist_ok=True)
+        with open(f"{config.MODEL_PATH}/model_{num_clusters}.pkl", "wb") as file:
+            pickle.dump(model_data, file)
     return model_data
 
 
-def assignacio_clusters(df: pd.DataFrame, kmeans: KMeans) -> pd.DataFrame:
-    """Copio el dataframe i hi afegeixo ``cluster`` amb les etiquetes del model."""
-    df = df.copy()
-    df["cluster"] = kmeans.labels_
+def assign_clusters(data: pd.DataFrame, model_data: dict) -> pd.DataFrame:
+    """Predic les files rebudes i afegeixo un perfil ordenat per rendiment."""
+    result = data.copy()
+    features = model_data["features"]
+    scaled = model_data["scaler"].transform(result[features])
+    result["cluster"] = model_data["kmeans"].predict(scaled)
+    order = result.groupby("cluster")["points_per_match"].mean().sort_values().index
+    tiers = {cluster: rank + 1 for rank, cluster in enumerate(order)}
+    result["performance_tier"] = result["cluster"].map(tiers)
+    return result
 
-    return df
+
+def assignacio_clusters(data: pd.DataFrame, kmeans: KMeans) -> pd.DataFrame:
+    """Compatibilitat amb l'exercici original: assigno labels a les mateixes files."""
+    if len(data) != len(kmeans.labels_):
+        raise ValueError("Les files no coincideixen amb les utilitzades en entrenament.")
+    result = data.copy()
+    result["cluster"] = kmeans.labels_
+    return result
 
 
-def plot_clusters(df: pd.DataFrame, attr1: str, attr2: str) -> None:
-    """
-    Scatter per clúster; per cada punt poso el text del nom de l’equip.
+def cluster_profiles(data: pd.DataFrame) -> pd.DataFrame:
+    """Descric els grups amb mitjanes i mida per facilitar-ne la interpretació."""
+    return data.groupby(["performance_tier", "cluster"], as_index=False).agg(
+        teams=("team", "size"), points_per_match=("points_per_match", "mean"),
+        goals_for_per_match=("goals_for_per_match", "mean"),
+        goals_against_per_match=("goals_against_per_match", "mean"),
+        home_points_per_match=("home_points_per_match", "mean"),
+        away_points_per_match=("away_points_per_match", "mean"),
+    ).sort_values("performance_tier", ascending=False)
 
-    El nom del fitxer inclou nombre de clústers, atributs i el meu identificador
-    per demostrar que la figura és de la meva execució.
-    """
-    Path(config.IMG_PATH).mkdir(parents=True, exist_ok=True)
 
-    plt.figure(figsize=(9, 6))
-
-    for cluster in sorted(df["cluster"].unique()):
-        cluster_data = df[df["cluster"] == cluster]
-
-        plt.scatter(
-            cluster_data[attr1],
-            cluster_data[attr2],
-            label=f"Clúster {cluster}",
+def plot_clusters(data: pd.DataFrame, attr1: str, attr2: str):
+    """Dibuixo grups i etiqueto només els equips més representatius."""
+    figure, axis = plt.subplots(figsize=(9, 6))
+    for tier in sorted(data["performance_tier"].unique()):
+        cluster_data = data[data["performance_tier"] == tier]
+        axis.scatter(
+            cluster_data[attr1], cluster_data[attr2],
+            label=f"Nivell {tier}", alpha=0.8,
         )
-
-        for _, row in cluster_data.iterrows():
-            plt.text(
-                row[attr1],
-                row[attr2],
-                row["team"],
-                fontsize=8,
+        labels = cluster_data.nlargest(min(3, len(cluster_data)), "points_per_match")
+        for row in labels.itertuples():
+            axis.annotate(
+                row.team, (getattr(row, attr1), getattr(row, attr2)),
+                xytext=(4, 3), textcoords="offset points", fontsize=8,
             )
-
-    plt.title(f"Clústers segons {attr1} i {attr2}")
-    plt.xlabel(attr1)
-    plt.ylabel(attr2)
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-
-    num_clusters = df["cluster"].nunique()
-
-    plt.savefig(
-        f"{config.IMG_PATH}/grafica_ex7_{num_clusters}_clusters_"
-        f"{attr1}_{attr2}_{config.nom_alumne}_{config.date_time}.png"
+    axis.set_title(
+        f"Clústers: {FEATURE_LABELS.get(attr1, attr1)} i "
+        f"{FEATURE_LABELS.get(attr2, attr2)}"
     )
-    plt.close()
+    axis.set_xlabel(FEATURE_LABELS.get(attr1, attr1))
+    axis.set_ylabel(FEATURE_LABELS.get(attr2, attr2))
+    axis.legend(frameon=False)
+    axis.grid(alpha=0.2)
+    figure.tight_layout()
+    return figure
 
 
-def predict_new_team_cluster(
-    model_path: str,
-    new_team_data: pd.DataFrame,
-) -> int:
-    """
-    Carrego un model desat i prediu el clúster d’una fila nova.
-
-    Aplico el mateix ``scaler`` que a l’entrenament amb ``transform`` (no
-    ``fit_transform``) per coherència dimensional.
-    """
-    selected_columns = [
-        "points",
-        "home_goals",
-        "away_goals",
-        "total_goals",
-        "stadium_capacity",
-    ]
-
+def predict_new_team_cluster(model_path: str, new_team_data: pd.DataFrame) -> int:
+    """Carrego un model propi i retorno el clúster d'una observació nova."""
     with open(model_path, "rb") as file:
         model_data = pickle.load(file)
-
-    scaler = model_data["scaler"]
-    kmeans = model_data["kmeans"]
-
-    x_new = new_team_data[selected_columns]
-    x_new_scaled = scaler.transform(x_new)
-
-    predicted_cluster = kmeans.predict(x_new_scaled)
-
-    return int(predicted_cluster[0])
-
-'''
-Responeu a les següents preguntes: amb 4 clústers, quants equips hi ha en el clúster dels millors? Quins són?
-Hi ha 2 equips, el Barcelona i el Real Madrid
-'''
+    features = model_data["features"]
+    scaled = model_data["scaler"].transform(new_team_data[features])
+    return int(model_data["kmeans"].predict(scaled)[0])

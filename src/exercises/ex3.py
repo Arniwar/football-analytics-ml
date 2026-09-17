@@ -65,8 +65,5 @@ def plot_goal_ditribution(
     plt.suptitle("Distribució de gols locals i visitants")
     plt.tight_layout()
 
-    plt.savefig(
-        f"{config.IMG_PATH}/grafica_ex3_"
-        f"{config.nom_alumne}_{config.date_time}.png"
-    )
+    plt.savefig(f"{config.IMG_PATH}/exercise_03_goal_distribution.png", dpi=150)
     plt.close()

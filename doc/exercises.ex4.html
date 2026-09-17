@@ -9,7 +9,11 @@
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="exercises.html" class="white">exercises</a>.ex4</strong></td>
 <td class="extra"><a href=".">index</a><br><a href="file:c%3A%5Cusers%5Carnau%5Conedrive%5Cescriptori%5Cia_bigdata%5Cia%5Cm3%5Ciab_m03_eac6_guerra_arnau%5Csrc%5Cexercises%5Cex4.py">c:\users\arnau\onedrive\escriptori\ia_bigdata\ia\m3\iab_m03_eac6_guerra_arnau\src\exercises\ex4.py</a></td></tr></table>
-    <p><span class="code">Exercici&nbsp;4:&nbsp;partits&nbsp;guanyats&nbsp;a&nbsp;casa,&nbsp;fora&nbsp;i&nbsp;empats.</span></p>
+    <p><span class="code">Exercici&nbsp;4:&nbsp;resultat&nbsp;final&nbsp;del&nbsp;partit&nbsp;(FTR).<br>
+&nbsp;<br>
+Compto&nbsp;victòries&nbsp;locals&nbsp;(H),&nbsp;visitants&nbsp;(A)&nbsp;i&nbsp;empats&nbsp;(D).&nbsp;Utilitzo&nbsp;``reindex``<br>
+amb&nbsp;l’ordre&nbsp;[H,&nbsp;A,&nbsp;D]&nbsp;perquè&nbsp;el&nbsp;gràfic&nbsp;i&nbsp;la&nbsp;taula&nbsp;mostrin&nbsp;sempre&nbsp;les&nbsp;tres<br>
+categories&nbsp;encara&nbsp;que&nbsp;alguna&nbsp;tingui&nbsp;zero&nbsp;partits&nbsp;(evito&nbsp;desalineacions).</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -25,16 +29,10 @@
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-FTR"><strong>FTR</strong></a>(data: pandas.core.frame.DataFrame) -&gt; pandas.core.frame.DataFrame</dt><dd><span class="code">Calcula&nbsp;el&nbsp;nombre&nbsp;de&nbsp;victòries&nbsp;locals,&nbsp;visitants&nbsp;i&nbsp;empats.<br>
+<td class="singlecolumn"><dl><dt><a name="-FTR"><strong>FTR</strong></a>(data: pandas.core.frame.DataFrame) -&gt; pandas.core.frame.DataFrame</dt><dd><span class="code">Agrupo&nbsp;per&nbsp;``FTR``&nbsp;i&nbsp;reindexo&nbsp;a&nbsp;H,&nbsp;A,&nbsp;D.<br>
 &nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;data:&nbsp;DataFrame&nbsp;amb&nbsp;les&nbsp;dades&nbsp;dels&nbsp;partits.<br>
-&nbsp;<br>
-Returns:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;pd.DataFrame:&nbsp;DataFrame&nbsp;amb&nbsp;les&nbsp;columnes&nbsp;resultat&nbsp;i&nbsp;num_partits.</span></dd></dl>
- <dl><dt><a name="-plot_FTR"><strong>plot_FTR</strong></a>(ftr: pandas.core.frame.DataFrame) -&gt; None</dt><dd><span class="code">Genera&nbsp;un&nbsp;gràfic&nbsp;de&nbsp;barres&nbsp;amb&nbsp;els&nbsp;resultats&nbsp;finals&nbsp;dels&nbsp;partits.<br>
-&nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ftr:&nbsp;DataFrame&nbsp;amb&nbsp;les&nbsp;columnes&nbsp;resultat&nbsp;i&nbsp;num_partits.</span></dd></dl>
+Així&nbsp;mantinc&nbsp;l’ordre&nbsp;lògic&nbsp;del&nbsp;problema&nbsp;i&nbsp;les&nbsp;etiquetes&nbsp;del&nbsp;gràfic&nbsp;coincideixen<br>
+amb&nbsp;el&nbsp;significat&nbsp;de&nbsp;cada&nbsp;codi.</span></dd></dl>
+ <dl><dt><a name="-plot_FTR"><strong>plot_FTR</strong></a>(ftr: pandas.core.frame.DataFrame) -&gt; None</dt><dd><span class="code">Barres&nbsp;amb&nbsp;etiquetes&nbsp;humanes&nbsp;al&nbsp;eix&nbsp;X&nbsp;(local,&nbsp;visitant,&nbsp;empat).</span></dd></dl>
 </td></tr></table>
 </body></html>
