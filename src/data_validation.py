@@ -1,9 +1,7 @@
-"""Validació de partits de LaLiga i cobertura de temporades des de 1995-96."""
+"""Validació de resultats simulats i cobertura de la lliga de demostració."""
 
 import pandas as pd
 
-
-TEAM_ALIASES = {"Villareal": "Villarreal"}
 MATCH_COLUMNS = ["Season", "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]
 
 
@@ -21,9 +19,8 @@ def _normalize_seasons(values: pd.Series, dates: pd.Series) -> pd.Series:
     start = seasons[0].astype(int)
     end = seasons[1].astype(int)
     valid_end = end.eq(start + 1) | (seasons[1].str.len().eq(2) & end.eq((start + 1) % 100))
-    if (start.lt(1995) | ~valid_end).any():
-        raise ValueError("Temporada invàlida; aquesta anàlisi cobreix LaLiga des de 1995-96.")
-    # L'any, no el mes, permet respectar calendaris excepcionals com el de 2020.
+    if (start.lt(2030) | ~valid_end).any():
+        raise ValueError("Temporada de simulació invàlida.")
     year = dates.dt.year
     if (~(year.eq(start) | year.eq(start + 1))).any():
         raise ValueError("Hi ha dates fora dels anys de la temporada indicada.")
@@ -41,7 +38,7 @@ def prepare_matches(data: pd.DataFrame) -> pd.DataFrame:
     for column in ["HomeTeam", "AwayTeam"]:
         if not result[column].map(lambda value: isinstance(value, str)).all():
             raise ValueError(f"{column} ha de contenir noms de text.")
-        result[column] = result[column].str.strip().replace(TEAM_ALIASES)
+        result[column] = result[column].str.strip()
         if result[column].eq("").any():
             raise ValueError(f"{column} conté noms buits.")
     for column in ["FTHG", "FTAG"]:
@@ -70,7 +67,7 @@ def season_coverage(data: pd.DataFrame) -> pd.DataFrame:
     """Comprovo el calendari de doble volta sobre partits ja validats."""
     records = []
     for season, matches in data.groupby("Season", sort=True):
-        expected_teams = 22 if int(season[:4]) in (1995, 1996) else 20
+        expected_teams = 16
         teams = set(matches["HomeTeam"]) | set(matches["AwayTeam"])
         expected_matches = expected_teams * (expected_teams - 1)
         if len(teams) > expected_teams or len(matches) > expected_matches:
@@ -85,12 +82,14 @@ def season_coverage(data: pd.DataFrame) -> pd.DataFrame:
     ])
 
 
+def available_seasons(coverage: pd.DataFrame, include_incomplete: bool = False) -> list[str]:
+    """Aplico el mateix criteri de cobertura a la consola i al dashboard."""
+    return coverage.loc[coverage["complete"] | include_incomplete, "season"].tolist()
+
+
 def select_analysis_period(data: pd.DataFrame, include_incomplete: bool = False) -> pd.DataFrame:
     """Selecciono temporades completes per defecte; retorno una còpia."""
-    coverage = season_coverage(data)
-    seasons = coverage["season"] if include_incomplete else coverage.loc[
-        coverage["complete"], "season"
-    ]
+    seasons = available_seasons(season_coverage(data), include_incomplete)
     selected = data.loc[data["Season"].isin(seasons)].copy()
     if selected.empty:
         raise ValueError("No hi ha partits per al període seleccionat.")

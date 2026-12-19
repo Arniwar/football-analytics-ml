@@ -3,19 +3,29 @@
 import numpy as np
 import pandas as pd
 
+from data_validation import validate_results
+
 RESULT_LABELS = {"H": "Victòria local", "D": "Empat", "A": "Victòria visitant"}
+
+
+def add_points(data):
+    """Aplico el sistema de puntuació 3-1-0."""
+    validate_results(data)
+    return data.assign(points_home=data.FTR.map({"H": 3, "D": 1, "A": 0}),
+                       points_away=data.FTR.map({"H": 0, "D": 1, "A": 3}))
 
 
 def _team_match_rows(data: pd.DataFrame) -> pd.DataFrame:
     """Transformo cada partit en una fila per cadascun dels dos equips."""
+    scored = add_points(data)
     home = pd.DataFrame({
         "season": data["Season"], "team": data["HomeTeam"],
         "matches": 1, "home_matches": 1, "away_matches": 0,
         "wins": data["FTR"].eq("H").astype(int),
         "draws": data["FTR"].eq("D").astype(int),
         "losses": data["FTR"].eq("A").astype(int),
-        "points": data["FTR"].map({"H": 3, "D": 1, "A": 0}),
-        "home_points": data["FTR"].map({"H": 3, "D": 1, "A": 0}),
+        "points": scored["points_home"],
+        "home_points": scored["points_home"],
         "away_points": 0, "goals_for": data["FTHG"],
         "goals_against": data["FTAG"],
         "clean_sheets": data["FTAG"].eq(0).astype(int),
@@ -26,9 +36,9 @@ def _team_match_rows(data: pd.DataFrame) -> pd.DataFrame:
         "wins": data["FTR"].eq("A").astype(int),
         "draws": data["FTR"].eq("D").astype(int),
         "losses": data["FTR"].eq("H").astype(int),
-        "points": data["FTR"].map({"H": 0, "D": 1, "A": 3}),
+        "points": scored["points_away"],
         "home_points": 0,
-        "away_points": data["FTR"].map({"H": 0, "D": 1, "A": 3}),
+        "away_points": scored["points_away"],
         "goals_for": data["FTAG"], "goals_against": data["FTHG"],
         "clean_sheets": data["FTHG"].eq(0).astype(int),
     })
